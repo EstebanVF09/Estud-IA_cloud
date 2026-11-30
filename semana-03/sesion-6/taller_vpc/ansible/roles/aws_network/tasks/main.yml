@@ -1,0 +1,6 @@
+---
+- ansible.builtin.import_tasks: vpc.yml
+- ansible.builtin.import_tasks: subnets.yml
+- ansible.builtin.import_tasks: internet_gateway.yml
+- ansible.builtin.import_tasks: route_tables.yml
+- ansible.builtin.import_tasks: security_groups.yml

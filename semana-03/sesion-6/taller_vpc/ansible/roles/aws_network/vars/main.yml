@@ -1,0 +1,10 @@
+---
+vpc_name: workshop-vpc
+public_subnet_name: public-subnet
+private_subnet_name: private-subnet
+igw_name: workshop-igw
+public_route_table_name: public-rt
+frontend_sg_name: frontend-sg
+backend_sg_name: backend-sg
+frontend_sg_description: Frontend del taller
+backend_sg_description: Backend del taller

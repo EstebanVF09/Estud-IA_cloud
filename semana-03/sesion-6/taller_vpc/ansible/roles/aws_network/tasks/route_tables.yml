@@ -1,0 +1,103 @@
+---
+- name: Look up the public route table
+  ansible.builtin.command:
+    argv:
+      - aws
+      - ec2
+      - describe-route-tables
+      - --filters
+      - "Name=vpc-id,Values={{ vpc_id }}"
+      - "Name=tag:Name,Values={{ public_route_table_name }}"
+      - --output
+      - json
+  register: public_rt_lookup
+  changed_when: false
+
+- name: Create the public route table
+  ansible.builtin.command:
+    argv:
+      - aws
+      - ec2
+      - create-route-table
+      - --vpc-id
+      - "{{ vpc_id }}"
+      - --tag-specifications
+      - "ResourceType=route-table,Tags=[{Key=Name,Value={{ public_route_table_name }}}]"
+      - --output
+      - json
+  register: public_rt_create
+  when: (public_rt_lookup.stdout | from_json).RouteTables | length == 0
+
+- name: Remember the public route table id
+  ansible.builtin.set_fact:
+    public_rt_id: >-
+      {{
+        (public_rt_lookup.stdout | from_json).RouteTables[0].RouteTableId
+        if (public_rt_lookup.stdout | from_json).RouteTables
+        else (public_rt_create.stdout | from_json).RouteTable.RouteTableId
+      }}
+
+- name: Read the public default route
+  ansible.builtin.command:
+    argv:
+      - aws
+      - ec2
+      - describe-route-tables
+      - --route-table-ids
+      - "{{ public_rt_id }}"
+      - --query
+      - "RouteTables[0].Routes[?DestinationCidrBlock=='0.0.0.0/0'].GatewayId | [0]"
+      - --output
+      - text
+  register: public_default_route
+  changed_when: false
+
+- name: Keep the existing public default route on this internet gateway
+  ansible.builtin.assert:
+    that:
+      - public_default_route.stdout == igw_id
+    fail_msg: >-
+      The public route table already has a default route that does not use
+      the workshop internet gateway.
+  when: public_default_route.stdout not in ['None', '']
+
+- name: Route public traffic to the internet gateway
+  ansible.builtin.command:
+    argv:
+      - aws
+      - ec2
+      - create-route
+      - --route-table-id
+      - "{{ public_rt_id }}"
+      - --destination-cidr-block
+      - 0.0.0.0/0
+      - --gateway-id
+      - "{{ igw_id }}"
+  when: public_default_route.stdout in ['None', '']
+
+- name: Read the public subnet association
+  ansible.builtin.command:
+    argv:
+      - aws
+      - ec2
+      - describe-route-tables
+      - --route-table-ids
+      - "{{ public_rt_id }}"
+      - --query
+      - "RouteTables[0].Associations[?SubnetId=='{{ public_subnet_id }}'].RouteTableAssociationId | [0]"
+      - --output
+      - text
+  register: public_rt_association
+  changed_when: false
+
+- name: Associate the public subnet with the public route table
+  ansible.builtin.command:
+    argv:
+      - aws
+      - ec2
+      - associate-route-table
+      - --route-table-id
+      - "{{ public_rt_id }}"
+      - --subnet-id
+      - "{{ public_subnet_id }}"
+  when: public_rt_association.stdout in ['None', '']

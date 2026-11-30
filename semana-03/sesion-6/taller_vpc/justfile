@@ -1,0 +1,47 @@
+# Show available commands
+default:
+    @just --list
+
+# Start the complete workshop
+up:
+    mkdir -p .emulator
+    docker compose up -d --build
+    ./scripts/wait-for-emulator.sh
+    just provision
+
+# Provision initial AWS resources
+provision:
+    docker compose --profile tools run --rm -T ansible ansible-playbook /workspace/ansible/playbooks/bootstrap.yml
+
+# Run AWS CLI against the emulator
+aws *args:
+    docker compose --profile tools run --rm -T ansible aws {{args}}
+
+# Stop containers without deleting persisted state
+down:
+    docker compose down
+
+# Restart containers
+restart:
+    docker compose restart
+
+# Show container logs
+logs:
+    docker compose logs -f
+
+# Show container status
+ps:
+    docker compose ps
+
+# Check emulator, backend, and frontend
+health:
+    ./scripts/healthcheck.sh
+
+# Completely reset the environment
+clean:
+    docker compose down -v --remove-orphans
+
+# Reset and start from scratch
+reset:
+    just clean
+    just up

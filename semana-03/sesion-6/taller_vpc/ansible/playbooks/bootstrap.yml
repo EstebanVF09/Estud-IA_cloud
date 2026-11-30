@@ -1,0 +1,26 @@
+---
+- name: Bootstrap the workshop network
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  pre_tasks:
+    - name: Confirm AWS CLI is pointed at the emulator
+      ansible.builtin.command:
+        argv:
+          - aws
+          - sts
+          - get-caller-identity
+          - --output
+          - json
+      register: caller_identity
+      changed_when: false
+
+    - name: Refuse to continue unless the account is the emulator account
+      ansible.builtin.assert:
+        that:
+          - (caller_identity.stdout | from_json).Account == "000000000000"
+        fail_msg: >-
+          The AWS CLI is not using the emulator account 000000000000.
+          Refusing to create resources.
+  roles:
+    - aws_network

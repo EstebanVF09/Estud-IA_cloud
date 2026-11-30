@@ -1,0 +1,6 @@
+.env
+.emulator/
+__pycache__/
+*.py[cod]
+*.retry
+.ansible/

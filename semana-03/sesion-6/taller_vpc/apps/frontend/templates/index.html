@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Taller de red</title>
+  <style>
+    body {
+      font-family: ui-sans-serif, system-ui, sans-serif;
+      margin: 2.5rem auto;
+      max-width: 38rem;
+      padding: 0 1.25rem;
+      line-height: 1.5;
+      color: #1c1917;
+      background: #fafaf9;
+    }
+    h1 { font-size: 1.5rem; margin-bottom: 0.25rem; }
+    .status { font-weight: 650; }
+    button { font: inherit; padding: 0.4rem 0.85rem; }
+  </style>
+</head>
+<body>
+  <h1>Frontend</h1>
+  <p>Estado: <span class="status">{{status}}</span></p>
+  <p id="resultado">{{message}}</p>
+  <form method="get" action="/">
+    <button type="submit">Reintentar</button>
+  </form>
+</body>
+</html>

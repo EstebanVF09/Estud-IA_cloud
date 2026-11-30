@@ -1,0 +1,62 @@
+---
+- name: Look up the internet gateway by name
+  ansible.builtin.command:
+    argv:
+      - aws
+      - ec2
+      - describe-internet-gateways
+      - --filters
+      - "Name=tag:Name,Values={{ igw_name }}"
+      - --output
+      - json
+  register: igw_lookup
+  changed_when: false
+
+- name: Create the internet gateway
+  ansible.builtin.command:
+    argv:
+      - aws
+      - ec2
+      - create-internet-gateway
+      - --tag-specifications
+      - "ResourceType=internet-gateway,Tags=[{Key=Name,Value={{ igw_name }}}]"
+      - --output
+      - json
+  register: igw_create
+  when: (igw_lookup.stdout | from_json).InternetGateways | length == 0
+
+- name: Remember the internet gateway id
+  ansible.builtin.set_fact:
+    igw_id: >-
+      {{
+        (igw_lookup.stdout | from_json).InternetGateways[0].InternetGatewayId
+        if (igw_lookup.stdout | from_json).InternetGateways
+        else (igw_create.stdout | from_json).InternetGateway.InternetGatewayId
+      }}
+
+- name: Check whether the internet gateway is attached to this VPC
+  ansible.builtin.command:
+    argv:
+      - aws
+      - ec2
+      - describe-internet-gateways
+      - --internet-gateway-ids
+      - "{{ igw_id }}"
+      - --query
+      - "InternetGateways[0].Attachments[?VpcId=='{{ vpc_id }}'].VpcId | [0]"
+      - --output
+      - text
+  register: igw_attachment
+  changed_when: false
+
+- name: Attach the internet gateway to the VPC
+  ansible.builtin.command:
+    argv:
+      - aws
+      - ec2
+      - attach-internet-gateway
+      - --internet-gateway-id
+      - "{{ igw_id }}"
+      - --vpc-id
+      - "{{ vpc_id }}"
+  when: igw_attachment.stdout in ['None', '']

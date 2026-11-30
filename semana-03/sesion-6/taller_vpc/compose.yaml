@@ -1,0 +1,113 @@
+# Local workshop. Docker Compose does not pass the host environment into
+# containers unless a value is referenced below. Do not put real AWS keys here.
+
+name: taller-vpc
+
+services:
+  emulator:
+    build:
+      context: ./emulator
+    image: taller-vpc-emulator
+    container_name: taller-vpc-emulator
+    command: ["-p", "${EMULATOR_PORT:-9297}"]
+    mem_limit: 2g
+    memswap_limit: 2g
+    ports:
+      - "127.0.0.1:${EMULATOR_PORT:-9297}:${EMULATOR_PORT:-9297}"
+    volumes:
+      # Credentials and the TLS certificate only. EC2 resources stay in memory.
+      - ./.emulator:/home/emulator
+    healthcheck:
+      test:
+        - CMD
+        - curl
+        - -fsS
+        - --cacert
+        - /home/emulator/.aws/emulator/${EMULATOR_PORT:-9297}/ca.pem
+        - https://127.0.0.1:${EMULATOR_PORT:-9297}/__admin/health
+      interval: 5s
+      timeout: 5s
+      retries: 24
+      start_period: 20s
+    restart: unless-stopped
+
+  backend:
+    build:
+      context: ./apps/backend
+    image: taller-vpc-backend
+    container_name: taller-vpc-backend
+    environment:
+      PORT: "${BACKEND_PORT:-8000}"
+    ports:
+      - "127.0.0.1:${BACKEND_PORT:-8000}:${BACKEND_PORT:-8000}"
+    networks:
+      - apps
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - import os, urllib.request; urllib.request.urlopen("http://127.0.0.1:%s/health" % os.environ["PORT"], timeout=2)
+      interval: 5s
+      timeout: 3s
+      retries: 10
+      start_period: 5s
+    restart: unless-stopped
+
+  frontend:
+    build:
+      context: ./apps/frontend
+    image: taller-vpc-frontend
+    container_name: taller-vpc-frontend
+    environment:
+      PORT: "${FRONTEND_PORT:-8080}"
+      BACKEND_URL: ${BACKEND_URL:-http://10.0.2.10:8000}
+    ports:
+      - "127.0.0.1:${FRONTEND_PORT:-8080}:${FRONTEND_PORT:-8080}"
+    networks:
+      - apps
+    depends_on:
+      - backend
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - import os, urllib.request; urllib.request.urlopen("http://127.0.0.1:%s/" % os.environ["PORT"], timeout=8)
+      interval: 10s
+      timeout: 8s
+      retries: 6
+      start_period: 5s
+    restart: unless-stopped
+
+  # Started only by `docker compose run`. Shares the emulator network
+  # namespace so 127.0.0.1 and the emulator certificate hostname match.
+  ansible:
+    build:
+      context: ./ansible
+    image: taller-vpc-ansible
+    profiles: ["tools"]
+    network_mode: service:emulator
+    working_dir: /workspace
+    volumes:
+      - .:/workspace
+      - ./.emulator:/home/emulator:ro
+    environment:
+      ANSIBLE_CONFIG: /workspace/ansible/ansible.cfg
+      AWS_ENDPOINT_URL: https://127.0.0.1:${EMULATOR_PORT:-9297}
+      AWS_SHARED_CREDENTIALS_FILE: /home/emulator/.aws/emulator/${EMULATOR_PORT:-9297}/emulator_credentials
+      AWS_CONFIG_FILE: /home/emulator/.aws/emulator/${EMULATOR_PORT:-9297}/config
+      AWS_CA_BUNDLE: /home/emulator/.aws/emulator/${EMULATOR_PORT:-9297}/ca.pem
+      AWS_EC2_METADATA_DISABLED: "true"
+      AWS_DISABLE_HOST_PREFIX_INJECTION: "true"
+      AWS_REGION: ${AWS_REGION:-us-east-1}
+      AWS_DEFAULT_REGION: ${AWS_DEFAULT_REGION:-us-east-1}
+      AWS_PAGER: ""
+      AWS_CLI_AUTO_PROMPT: "off"
+    depends_on:
+      emulator:
+        condition: service_healthy
+    entrypoint: []
+
+networks:
+  apps:

@@ -1,0 +1,96 @@
+---
+# The backend group is created empty on purpose.
+# Students add the ingress rule from frontend-sg to TCP {{ backend_port }}.
+# Provision must not add that rule, and must not remove it if a student already did.
+
+- name: Look up the frontend security group
+  ansible.builtin.command:
+    argv:
+      - aws
+      - ec2
+      - describe-security-groups
+      - --filters
+      - "Name=vpc-id,Values={{ vpc_id }}"
+      - "Name=group-name,Values={{ frontend_sg_name }}"
+      - --output
+      - json
+  register: frontend_sg_lookup
+  changed_when: false
+
+- name: Create the frontend security group
+  ansible.builtin.command:
+    argv:
+      - aws
+      - ec2
+      - create-security-group
+      - --vpc-id
+      - "{{ vpc_id }}"
+      - --group-name
+      - "{{ frontend_sg_name }}"
+      - --description
+      - "{{ frontend_sg_description }}"
+      - --tag-specifications
+      - "ResourceType=security-group,Tags=[{Key=Name,Value={{ frontend_sg_name }}}]"
+      - --output
+      - json
+  register: frontend_sg_create
+  when: (frontend_sg_lookup.stdout | from_json).SecurityGroups | length == 0
+
+- name: Remember the frontend security group id
+  ansible.builtin.set_fact:
+    frontend_sg_id: >-
+      {{
+        (frontend_sg_lookup.stdout | from_json).SecurityGroups[0].GroupId
+        if (frontend_sg_lookup.stdout | from_json).SecurityGroups
+        else (frontend_sg_create.stdout | from_json).GroupId
+      }}
+
+- name: Look up the backend security group
+  ansible.builtin.command:
+    argv:
+      - aws
+      - ec2
+      - describe-security-groups
+      - --filters
+      - "Name=vpc-id,Values={{ vpc_id }}"
+      - "Name=group-name,Values={{ backend_sg_name }}"
+      - --output
+      - json
+  register: backend_sg_lookup
+  changed_when: false
+
+- name: Create the backend security group
+  ansible.builtin.command:
+    argv:
+      - aws
+      - ec2
+      - create-security-group
+      - --vpc-id
+      - "{{ vpc_id }}"
+      - --group-name
+      - "{{ backend_sg_name }}"
+      - --description
+      - "{{ backend_sg_description }}"
+      - --tag-specifications
+      - "ResourceType=security-group,Tags=[{Key=Name,Value={{ backend_sg_name }}}]"
+      - --output
+      - json
+  register: backend_sg_create
+  when: (backend_sg_lookup.stdout | from_json).SecurityGroups | length == 0
+
+- name: Remember the backend security group id
+  ansible.builtin.set_fact:
+    backend_sg_id: >-
+      {{
+        (backend_sg_lookup.stdout | from_json).SecurityGroups[0].GroupId
+        if (backend_sg_lookup.stdout | from_json).SecurityGroups
+        else (backend_sg_create.stdout | from_json).GroupId
+      }}
+
+- name: Show the security groups students will inspect
+  ansible.builtin.debug:
+    msg:
+      frontend_sg_id: "{{ frontend_sg_id }}"
+      backend_sg_id: "{{ backend_sg_id }}"
+      backend_port: "{{ backend_port }}"
+      missing_rule: "TCP {{ backend_port }} from {{ frontend_sg_name }} is not created here."

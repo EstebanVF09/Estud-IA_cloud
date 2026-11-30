@@ -1,0 +1,38 @@
+---
+- name: Look up the workshop VPC
+  ansible.builtin.command:
+    argv:
+      - aws
+      - ec2
+      - describe-vpcs
+      - --filters
+      - "Name=tag:Name,Values={{ vpc_name }}"
+      - "Name=cidr,Values={{ vpc_cidr }}"
+      - --output
+      - json
+  register: vpc_lookup
+  changed_when: false
+
+- name: Create the workshop VPC
+  ansible.builtin.command:
+    argv:
+      - aws
+      - ec2
+      - create-vpc
+      - --cidr-block
+      - "{{ vpc_cidr }}"
+      - --tag-specifications
+      - "ResourceType=vpc,Tags=[{Key=Name,Value={{ vpc_name }}}]"
+      - --output
+      - json
+  register: vpc_create
+  when: (vpc_lookup.stdout | from_json).Vpcs | length == 0
+
+- name: Remember the VPC id
+  ansible.builtin.set_fact:
+    vpc_id: >-
+      {{
+        (vpc_lookup.stdout | from_json).Vpcs[0].VpcId
+        if (vpc_lookup.stdout | from_json).Vpcs
+        else (vpc_create.stdout | from_json).Vpc.VpcId
+      }}

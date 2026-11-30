@@ -1,0 +1,84 @@
+---
+- name: Look up the public subnet
+  ansible.builtin.command:
+    argv:
+      - aws
+      - ec2
+      - describe-subnets
+      - --filters
+      - "Name=vpc-id,Values={{ vpc_id }}"
+      - "Name=cidr-block,Values={{ public_subnet_cidr }}"
+      - --output
+      - json
+  register: public_subnet_lookup
+  changed_when: false
+
+- name: Create the public subnet
+  ansible.builtin.command:
+    argv:
+      - aws
+      - ec2
+      - create-subnet
+      - --vpc-id
+      - "{{ vpc_id }}"
+      - --cidr-block
+      - "{{ public_subnet_cidr }}"
+      - --availability-zone
+      - "{{ availability_zone }}"
+      - --tag-specifications
+      - "ResourceType=subnet,Tags=[{Key=Name,Value={{ public_subnet_name }}}]"
+      - --output
+      - json
+  register: public_subnet_create
+  when: (public_subnet_lookup.stdout | from_json).Subnets | length == 0
+
+- name: Remember the public subnet id
+  ansible.builtin.set_fact:
+    public_subnet_id: >-
+      {{
+        (public_subnet_lookup.stdout | from_json).Subnets[0].SubnetId
+        if (public_subnet_lookup.stdout | from_json).Subnets
+        else (public_subnet_create.stdout | from_json).Subnet.SubnetId
+      }}
+
+- name: Look up the private subnet
+  ansible.builtin.command:
+    argv:
+      - aws
+      - ec2
+      - describe-subnets
+      - --filters
+      - "Name=vpc-id,Values={{ vpc_id }}"
+      - "Name=cidr-block,Values={{ private_subnet_cidr }}"
+      - --output
+      - json
+  register: private_subnet_lookup
+  changed_when: false
+
+- name: Create the private subnet
+  ansible.builtin.command:
+    argv:
+      - aws
+      - ec2
+      - create-subnet
+      - --vpc-id
+      - "{{ vpc_id }}"
+      - --cidr-block
+      - "{{ private_subnet_cidr }}"
+      - --availability-zone
+      - "{{ availability_zone }}"
+      - --tag-specifications
+      - "ResourceType=subnet,Tags=[{Key=Name,Value={{ private_subnet_name }}}]"
+      - --output
+      - json
+  register: private_subnet_create
+  when: (private_subnet_lookup.stdout | from_json).Subnets | length == 0
+
+- name: Remember the private subnet id
+  ansible.builtin.set_fact:
+    private_subnet_id: >-
+      {{
+        (private_subnet_lookup.stdout | from_json).Subnets[0].SubnetId
+        if (private_subnet_lookup.stdout | from_json).Subnets
+        else (private_subnet_create.stdout | from_json).Subnet.SubnetId
+      }}
