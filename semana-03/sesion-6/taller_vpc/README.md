@@ -1,4 +1,4 @@
-# Taller: una VPC que ya existe
+# Taller: VPC conceptos básicos de networking en AMAZON WEB SERVICES
 
 Microtaller de la sesión 6. El entorno levanta un emulador de AWS con una red ya creada. El trabajo es descubrir esa red con AWS CLI y completar el security group del backend.
 
@@ -8,7 +8,6 @@ La arquitectura del entorno está en [docs/architecture.md](docs/architecture.md
 
 ## Qué hay al empezar
 
-`just up` deja esta red en el emulador:
 
 | Recurso | Detalle |
 |---|---|
@@ -35,6 +34,7 @@ No encontré al BK
 El proceso del backend sí responde. Compruébalo directo, sin pasar por el frontend:
 
 ```bash
+just up 
 curl -s http://127.0.0.1:8000/health
 ```
 
@@ -50,7 +50,6 @@ just up
 
 El comando construye los contenedores, espera a que el emulador responda y crea la red. La segunda vez que se ejecuta el aprovisionamiento no duplica los recursos, mientras el emulador siga en marcha.
 
-Para ver el resto de comandos: `just`.
 
 ## Descubrir la red
 
@@ -82,7 +81,7 @@ Con esas salidas se puede responder:
 
 `backend-sg` no deja entrar tráfico TCP `8000` desde `frontend-sg`.
 
-Esa es la regla que falta. Agrégala y vuelve a describir el grupo. La evidencia del ejercicio es la regla nueva en la API, no un cambio en la página.
+Esa es la regla que falta. Agrégala, vuelve a describir el grupo y recarga la página.
 
 ```bash
 FRONTEND_SG=$(just aws ec2 describe-security-groups \
@@ -108,13 +107,15 @@ just aws ec2 describe-security-groups \
 
 `IpPermissions` debe mostrar TCP `8000` con `frontend-sg` como origen.
 
-## La página no cambia
+## Ver el backend
 
-Vuelve a <http://localhost:8080> y pulsa Reintentar. El texto sigue siendo `No encontré al BK`.
+Recarga <http://localhost:8080>.
 
-El security group vive en la API del emulador. El frontend y el backend son contenedores de Docker. El emulador no mete esos contenedores en las subredes y no filtra su tráfico con security groups ni con tablas de rutas. La regla queda guardada en `describe-security-groups`. No abre un camino entre los dos procesos.
+Con la regla presente, el estado es `conectado` y el texto es `Hello from BK!`.
 
-El frontend llama, por defecto, a `http://10.0.2.10:8000`. Esa dirección está dentro del CIDR privado y no hay ningún proceso escuchando ahí.
+El frontend llama a `http://backend:8000` por la red de Docker y, antes de mostrar esa respuesta, consulta `backend-sg` en el emulador. Sin la regla TCP `8000` desde `frontend-sg`, la página sigue en `No encontré al BK`. El emulador no filtra los paquetes entre contenedores: la página usa la regla de la API como condición.
+
+`just reset` borra la regla, porque el emulador la guarda en memoria. La página vuelve al mensaje inicial. Hay que agregar la regla otra vez y recargar. No hace falta otro comando para cambiar la dirección del backend.
 
 ## Parar
 

@@ -63,21 +63,17 @@ Es el estado inicial del taller.
 
 `describe-vpcs` también lista la VPC por defecto del emulador, `172.31.0.0/16`. La del taller es `workshop-vpc`. Si un estudiante describe la tabla principal de la VPC por defecto, va a ver una ruta `0.0.0.0/0` que no es la de `public-rt`.
 
-Agregar esa entrada no cambia la página. El frontend sigue llamando a `http://10.0.2.10:8000` desde su contenedor. El log del frontend dice `backend unreachable`; no hace falta leer una traza en el navegador.
+Al empezar, la página muestra `No encontré al BK` aunque `curl` al puerto 8000 ya responda. Después de autorizar TCP 8000 desde `frontend-sg`, recargar <http://localhost:8080> debe mostrar `conectado` y `Hello from BK!`.
 
-Para comprobar solo la aplicación, sin tocar el security group:
-
-```bash
-curl -s http://127.0.0.1:8000/health
-BACKEND_URL=http://backend:8000 docker compose up -d --force-recreate --no-deps frontend
-curl -s http://127.0.0.1:8080/
-```
-
-La página queda en `conectado` y muestra `Hello from BK!`. Para dejar el síntoma otra vez:
+Si la regla está y la página no cambia, mira el log del frontend:
 
 ```bash
-BACKEND_URL=http://10.0.2.10:8000 docker compose up -d --force-recreate --no-deps frontend
+docker compose logs --tail 40 frontend
 ```
+
+`security group check failed` indica que el contenedor no leyó las credenciales del emulador o no alcanzó `https://emulator:9297`. `backend-sg does not allow` indica que la regla todavía no está. `backend unreachable` indica que falló `http://backend:8000/health`.
+
+`just reset` deja otra vez el mensaje inicial, porque la regla vive en la memoria del emulador. Hay que autorizarla de nuevo. No hace falta exportar `BACKEND_URL`.
 
 Si el backend no responde en el host:
 

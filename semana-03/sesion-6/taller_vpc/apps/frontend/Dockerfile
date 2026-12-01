@@ -7,7 +7,7 @@ COPY app ./app
 COPY templates ./templates
 
 ENV PORT=8080 \
-    BACKEND_URL=http://10.0.2.10:8000 \
+    BACKEND_URL=http://backend:8000 \
     PYTHONUNBUFFERED=1
 EXPOSE 8080
 CMD ["python", "app/main.py"]

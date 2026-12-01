@@ -61,23 +61,35 @@ services:
     container_name: taller-vpc-frontend
     environment:
       PORT: "${FRONTEND_PORT:-8080}"
-      BACKEND_URL: ${BACKEND_URL:-http://10.0.2.10:8000}
+      BACKEND_URL: ${BACKEND_URL:-http://backend:8000}
+      BACKEND_PORT: "${BACKEND_PORT:-8000}"
+      AWS_ENDPOINT_URL: https://emulator:${EMULATOR_PORT:-9297}
+      AWS_SHARED_CREDENTIALS_FILE: /home/emulator/.aws/emulator/${EMULATOR_PORT:-9297}/emulator_credentials
+      AWS_REGION: ${AWS_REGION:-us-east-1}
+      AWS_DEFAULT_REGION: ${AWS_DEFAULT_REGION:-us-east-1}
+      AWS_EC2_METADATA_DISABLED: "true"
+      FRONTEND_SG_NAME: frontend-sg
+      BACKEND_SG_NAME: backend-sg
+    volumes:
+      - ./.emulator:/home/emulator:ro
     ports:
       - "127.0.0.1:${FRONTEND_PORT:-8080}:${FRONTEND_PORT:-8080}"
     networks:
       - apps
+      - default
     depends_on:
       - backend
+      - emulator
     healthcheck:
       test:
         - CMD
         - python
         - -c
-        - import os, urllib.request; urllib.request.urlopen("http://127.0.0.1:%s/" % os.environ["PORT"], timeout=8)
-      interval: 10s
-      timeout: 8s
+        - import os, urllib.request; urllib.request.urlopen("http://127.0.0.1:%s/" % os.environ["PORT"], timeout=10)
+      interval: 15s
+      timeout: 12s
       retries: 6
-      start_period: 5s
+      start_period: 10s
     restart: unless-stopped
 
   # Started only by `docker compose run`. Shares the emulator network

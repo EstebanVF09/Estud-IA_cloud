@@ -7,7 +7,7 @@ Hay dos redes que no se tocan:
 1. La red que el emulador guarda en memoria y expone por su API de EC2.
 2. La red de Docker, donde corren el frontend y el backend.
 
-Un security group del emulador no filtra paquetes entre contenedores. Una tabla de rutas del emulador no enruta ese tráfico. El taller configura la primera y deja la segunda visible para no confundirlas.
+Un security group del emulador no filtra paquetes entre contenedores. Una tabla de rutas del emulador no enruta ese tráfico. El frontend igual consulta `backend-sg` en la API y solo muestra la respuesta del backend cuando la regla TCP 8000 desde `frontend-sg` existe.
 
 ## Componentes
 
@@ -22,8 +22,8 @@ Host
                  emulator  127.0.0.1:9297  HTTPS
 
 Docker network "apps"
-  frontend --BACKEND_URL por defecto--> 10.0.2.10:8000
-  frontend --si BACKEND_URL cambia----> http://backend:8000
+  frontend --http://backend:8000--> backend
+  frontend --https://emulator:9297--> emulator API, lee backend-sg
 
 Memoria del emulador
   VPC 10.0.0.0/16
@@ -37,7 +37,7 @@ Memoria del emulador
 |---|---|
 | `emulator/` | Imagen del [AWS Emulator](https://docs.aws.amazon.com/emulator/latest/userguide/getting-started-docker.html). Elige el RPM `aarch64` o `x86_64` según la arquitectura de la imagen. |
 | `apps/backend` | API mínima. `GET /health` devuelve `{"status":"ok","message":"Hello from BK!"}`. |
-| `apps/frontend` | Página del taller. Llama a `BACKEND_URL` desde el servidor y pinta el resultado. Un fallo de red no se muestra como traza. |
+| `apps/frontend` | Página del taller. Lee la regla en el emulador y, si está, muestra la respuesta de `http://backend:8000`. Un fallo no se muestra como traza. |
 | `ansible/` | Crea la VPC, las dos subredes, el Internet Gateway, la tabla pública y los dos security groups. No agrega la regla del ejercicio. |
 | `justfile` | Arranque, aprovisionamiento, CLI, parada y reinicio. |
 | `scripts/wait-for-emulator.sh` | Espera `GET /__admin/health` antes de ejecutar Ansible. |
@@ -102,34 +102,20 @@ Si alguien ya agregó la regla del ejercicio y el emulador sigue vivo, un nuevo 
 
 El backend escucha en `0.0.0.0` y en el puerto `PORT` (`8000` si no se cambia). Solo `GET /health` devuelve el JSON del taller.
 
-El frontend escucha en `8080`. En cada `GET /` llama a `BACKEND_URL` desde el contenedor, con un timeout de 2 segundos:
+El frontend escucha en `8080`. En cada `GET /` hace dos comprobaciones:
 
-- Si la respuesta es HTTP 200 y trae `message`, el estado es `conectado` y la página muestra ese texto.
-- Si no hay conexión, el cuerpo no es JSON o el código no es 200, el estado es `sin conexión` y el texto es `No encontré al BK`.
+1. Describe `frontend-sg` y `backend-sg` en el emulador. La regla esperada es TCP `8000` desde el grupo del frontend.
+2. Si esa regla está, llama a `BACKEND_URL` (`http://backend:8000` si no se cambia) con un timeout de 2 segundos.
 
-La traza queda en el log del contenedor. El navegador no la recibe.
+El estado es `conectado` y la página muestra `message` solo cuando las dos responden. Si falta la regla, el emulador no contesta o el backend no devuelve el JSON, el estado es `sin conexión` y el texto es `No encontré al BK`. La traza queda en el log del contenedor. El navegador no la recibe.
 
-`BACKEND_URL` por defecto es `http://10.0.2.10:8000`. Está elegido a propósito: cae en el CIDR de la subred privada y no pertenece a ningún contenedor. Por eso la página nace en el mensaje de fallo aunque el backend esté sano en `http://127.0.0.1:8000/health` y, dentro de Docker, en `http://backend:8000`.
-
-Para ver el otro estado, sin tocar el security group:
-
-```bash
-BACKEND_URL=http://backend:8000 docker compose up -d --force-recreate --no-deps frontend
-```
-
-La página pasa a `Hello from BK!`. Volver al síntoma del taller:
-
-```bash
-BACKEND_URL=http://10.0.2.10:8000 docker compose up -d --force-recreate --no-deps frontend
-```
-
-Ese cambio es conectividad entre contenedores. No es la regla del security group.
+El certificado del emulador está emitido para `127.0.0.1`. El frontend llega al servicio por el nombre `emulator`, así que verifica la llamada con `verify=False`. Las credenciales salen del archivo que el emulador escribe en `./.emulator`, montado solo para lectura. `just reset` genera otras credenciales y borra la regla. La página vuelve al mensaje inicial hasta que el estudiante autoriza la entrada otra vez.
 
 ## Qué no afirma este entorno
 
 - No hay instancias EC2 ejecutándose en las subredes.
 - El Internet Gateway no da salida a internet a los contenedores.
-- Los security groups no aceptan ni rechazan el tráfico de Docker.
+- Los security groups no aceptan ni rechazan el tráfico de Docker. La página consulta la regla en la API y después muestra la respuesta que ya puede obtener por la red de Docker.
 - El estado de EC2 no sobrevive a `docker compose down`, `just down` ni a un reinicio del emulador.
 - El emulador cubre una sola región por proceso. Aquí es `us-east-1`.
 - Una operación EC2 no implementada responde HTTP 501 `NotImplemented`. El aprovisionamiento usa solo las operaciones de la tabla de arriba, más `Describe*` y `GetCallerIdentity`.
