@@ -2,7 +2,7 @@
 
 Qué cambia cuando una aplicación tiene muchas réplicas y varios nodos: objetos, sondas y una reversión dentro del clúster.
 
-El laboratorio de esta carpeta despliega un backend en kind y un frontend en Docker. Los comandos están en [Laboratorio](#laboratorio).
+El taller de los alumnos está en [taller](taller/README.md): un Deployment de nginx en el namespace `taller`, dentro del [playground de iximiuz](https://labs.iximiuz.com/playgrounds/k8s-omni).
 
 En la planeación de la semana 4 esta clase es la Sesión 1. En el repositorio es `sesion-7`.
 
