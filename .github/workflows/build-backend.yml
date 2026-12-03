@@ -1,0 +1,65 @@
+name: Build backend
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+    paths:
+      - "semana-04/sesion-7/backend/**"
+      - ".github/workflows/build-backend.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Versión de la imagen
+        id: version
+        run: |
+          value="1.0.0"
+          case "${GITHUB_REF_NAME}" in
+            v1.*) value="1.0.0" ;;
+            v2.*) value="2.0.0" ;;
+          esac
+          echo "value=${value}" >> "${GITHUB_OUTPUT}"
+
+      - name: Login en GHCR
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Metadatos
+        id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ghcr.io/TU_USUARIO_GITHUB/bk-demo
+          tags: |
+            type=sha,format=short
+            type=raw,value=v1,enable=${{ startsWith(github.ref_name, 'v1.') }}
+            type=raw,value=v2,enable=${{ startsWith(github.ref_name, 'v2.') }}
+
+      - name: Buildx
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+
+      - name: Build y push
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: semana-04/sesion-7/backend
+          file: semana-04/sesion-7/backend/Dockerfile
+          push: true
+          provenance: false
+          sbom: false
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          build-args: |
+            APP_VERSION=${{ steps.version.outputs.value }}
