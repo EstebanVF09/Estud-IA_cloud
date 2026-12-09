@@ -1,0 +1,22 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: nginx-conf
+  namespace: web
+data:
+  default.conf: |
+    server {
+      listen 80;
+
+      location / {
+        root /usr/share/nginx/html;
+        index index.html;
+      }
+
+      # Solo accesible desde dentro del pod (el exportador)
+      location = /stub_status {
+        stub_status;
+        allow 127.0.0.1;
+        deny all;
+      }
+    }
