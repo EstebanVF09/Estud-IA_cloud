@@ -1,0 +1,77 @@
+name: terraform
+
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+
+permissions:
+  contents: read
+  pull-requests: write
+
+concurrency:
+  group: terraform
+  cancel-in-progress: false
+
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: hashicorp/setup-terraform@v3
+
+      - name: Formato
+        run: |
+          echo "TODO: terraform fmt -check -recursive"
+          exit 1
+
+      - name: Init
+        run: terraform init -backend=false
+
+      - name: Validate
+        run: |
+          echo "TODO: terraform validate"
+          exit 1
+
+      - name: Plan
+        id: plan
+        run: |
+          echo "TODO: terraform plan -out=tfplan"
+          exit 1
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tfplan
+          path: tfplan
+
+      - name: Publicar el plan
+        if: github.event_name == 'pull_request'
+        run: |
+          echo "TODO: comenta el plan en el pull request"
+          echo "Pista: gh pr comment ${{ github.event.pull_request.number }} --body \"<plan>\""
+          exit 1
+
+  apply:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: plan
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: hashicorp/setup-terraform@v3
+
+      - name: Init
+        run: terraform init -backend=false
+
+      - name: Descargar el plan
+        run: |
+          echo "TODO: descarga el artefacto tfplan"
+          echo "Pista: actions/download-artifact con name tfplan"
+          exit 1
+
+      - name: Apply
+        run: |
+          echo "TODO: terraform apply -auto-approve tfplan"
+          exit 1

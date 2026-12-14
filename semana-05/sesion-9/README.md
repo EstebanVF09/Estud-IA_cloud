@@ -22,4 +22,13 @@ Las versiones recientes de Terraform permiten bloqueo nativo del estado en S3 co
 
 Regla de la clase: no se ejecuta `apply` contra una cuenta real. El plan se lee y se explica. Si hay cuenta de práctica, se aplica en un entorno aislado y declarado.
 
+## Talleres
+
+El material ya viene escrito. En cada taller se lee, se pega o se corrige, y se declara qué quedó comprobado.
+
+| Taller | Carpeta | Duración | Entregable |
+|---|---|---|---|
+| Sandbox: rol IAM, internet gateway y RDS | [taller-sandbox](taller-sandbox/README.md) | 15 min | Plan revisado y justificado |
+| Auditoría de un repositorio | [taller-auditoria](taller-auditoria/README.md) | 90 min | Hallazgos clasificados y tres correcciones verificadas |
+
 La evidencia de la semana está en el [README de la semana](../README.md). Las presentaciones, cuando existan, van en [recursos](../recursos/README.md).

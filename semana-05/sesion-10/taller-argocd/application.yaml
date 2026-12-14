@@ -1,0 +1,18 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: taller-app
+  namespace: argocd
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/TU_USUARIO/Estud-IA_cloud.git
+    targetRevision: main
+    path: semana-05/sesion-10/taller-argocd/config
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: taller
+  syncPolicy:
+    automated: {}
+    syncOptions:
+      - CreateNamespace=true

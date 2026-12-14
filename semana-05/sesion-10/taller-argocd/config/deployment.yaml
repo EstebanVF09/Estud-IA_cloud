@@ -1,0 +1,20 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: app
+  namespace: taller
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: taller
+  template:
+    metadata:
+      labels:
+        app: taller
+    spec:
+      containers:
+        - name: app
+          image: nginx:1.27-alpine
+          ports:
+            - containerPort: 80

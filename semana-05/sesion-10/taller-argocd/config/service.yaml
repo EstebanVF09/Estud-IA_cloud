@@ -1,0 +1,12 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: app
+  namespace: taller
+spec:
+  type: ClusterIP
+  selector:
+    app: taller
+  ports:
+    - port: 80
+      targetPort: 80
