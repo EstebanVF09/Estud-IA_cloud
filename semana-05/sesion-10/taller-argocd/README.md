@@ -39,7 +39,7 @@ Anota el sync y el health de ese momento.
 
 ## 3. Cambiar la imagen (10 min)
 
-En `config/deployment.yaml`, la línea `image:` pasa de `nginx:1.27-alpine` a `nginx:1.26-alpine`.
+En `config/deployment.yaml`, la línea `image:` pasa de `nginx:1.26-alpine` a `nginx:1.27-alpine`.
 
 ```bash
 git add config/deployment.yaml
