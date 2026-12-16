@@ -9,12 +9,13 @@ Hacen falta Docker, kind, kubectl y la CLI `argocd`. La imagen de partida es `ng
 ## 1. Instalar (5 min)
 
 ```bash
-chmod +x install.sh
+chmod +x install-cli.sh install.sh
+./install-cli.sh
 ./install.sh
 kubectl get pods -n argocd
 ```
 
-Los pods de `argocd` quedan en `Running`. El script imprime la contraseña inicial en la terminal. Esa contraseña se usa para entrar y no se guarda en el repositorio.
+`install-cli.sh` detecta macOS o Windows e instala la CLI `argocd`. En Windows se corre desde Git Bash. Los pods de `argocd` quedan en `Running`. El script imprime la contraseña inicial en verde. Esa contraseña se usa para entrar y no se guarda en el repositorio.
 
 Para la interfaz:
 

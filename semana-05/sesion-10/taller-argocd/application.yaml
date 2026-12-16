@@ -6,7 +6,7 @@ metadata:
 spec:
   project: default
   source:
-    repoURL: https://github.com/TU_USUARIO/Estud-IA_cloud.git
+    repoURL: https://github.com/RafaelCampoTech/Estud-IA_cloud.git
     targetRevision: main
     path: semana-05/sesion-10/taller-argocd/config
   destination:

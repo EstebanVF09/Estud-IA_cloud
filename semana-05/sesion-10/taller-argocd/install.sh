@@ -13,7 +13,16 @@ kubectl apply -n argocd --server-side --force-conflicts \
   -f https://raw.githubusercontent.com/argoproj/argo-cd/stable/manifests/install.yaml
 kubectl -n argocd rollout status deploy/argocd-server --timeout=300s
 
-echo "Contraseña inicial de Argo CD:"
-kubectl -n argocd get secret argocd-initial-admin-secret \
-  -o jsonpath="{.data.password}" | base64 -d
-echo
+if [[ -t 1 ]]; then
+  green=$'\033[32m'
+  reset=$'\033[0m'
+else
+  green=""
+  reset=""
+fi
+
+password="$(
+  kubectl -n argocd get secret argocd-initial-admin-secret \
+    -o jsonpath="{.data.password}" | base64 -d
+)"
+printf '%sContraseña inicial de Argo CD: %s%s\n' "$green" "$password" "$reset"
