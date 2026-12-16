@@ -1,8 +1,8 @@
 # Taller 3 · Argo CD en kind
 
-Instalas Argo CD, aplicas una Application ya escrita y cambias el tag de la imagen con un commit. El clúster se sincroniza solo.
+Instalas Argo CD, aplicas una Application ya escrita y cambias el tag de la imagen con un commit. El clúster se sincroniza solo. Después borras el Deployment desde Argo CD y compruebas que el clúster lo pierde.
 
-Duración: 30 minutos. Entregas una captura del estado antes del cambio y otra después, más las dos respuestas del cierre.
+Duración: 35 minutos. Entregas una captura del estado antes del cambio y otra después, más las dos respuestas del cierre.
 
 Hacen falta Docker, kind, kubectl y la CLI `argocd`. La imagen de partida es `nginx:1.27-alpine`. La imagen siguiente es `nginx:1.26-alpine`. Las dos ya están publicadas: en este taller nadie construye una imagen.
 
@@ -53,7 +53,23 @@ El commit que muestra `argocd app get` es el que acabas de subir. La imagen del 
 
 `selfHeal` y `git revert` los muestra el docente.
 
-## 4. Cierre (5 min)
+## 4. Borrar el Deployment desde Argo CD (5 min)
+
+El Deployment `app` del namespace `taller` lo creó Argo CD al sincronizar el manifiesto. Bórralo desde Argo CD. El clúster pierde ese Deployment y sus pods: la Application y los objetos del clúster están conectados.
+
+```bash
+argocd app delete-resource taller-app \
+  --group apps \
+  --kind Deployment \
+  --resource-name app \
+  --namespace taller
+kubectl get deploy,pods -n taller
+kubectl get service -n taller
+```
+
+`kubectl get deploy,pods` ya no muestra el Deployment `app` ni sus pods. El Service `app` permanece en `taller`. El archivo `config/deployment.yaml` sigue en Git. Sin un sync nuevo, el Deployment sigue ausente.
+
+## 5. Cierre (5 min)
 
 Responde por escrito:
 
@@ -63,3 +79,10 @@ Responde por escrito:
 ## Cierre oral
 
 Explica qué ocurre entre el commit y el pod nuevo, y en qué momento Argo CD marca la aplicación como `OutOfSync`.
+
+Cuando las respuestas estén listas, limpia el sistema con `clean.sh`. El script borra Argo CD y destruye el clúster `taller-gitops`.
+
+```bash
+chmod +x clean.sh
+./clean.sh
+```

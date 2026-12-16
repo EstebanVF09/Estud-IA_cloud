@@ -21,7 +21,7 @@ En la planeación de la semana 5 esta clase es la Sesión 2. En el repositorio e
 
 | Taller | Carpeta | Duración | Entregable |
 |---|---|---|---|
-| Argo CD en kind | [taller-argocd](taller-argocd/README.md) | 30 min | Captura o registro del sync antes y después del cambio de imagen |
+| Argo CD en kind | [taller-argocd](taller-argocd/README.md) | 35 min | Captura o registro del sync antes y después del cambio de imagen |
 | CI/CD de Terraform en GitHub Actions | [taller-cicd](taller-cicd/README.md) | 15 min | Workflow con los jobs `plan` y `apply` completados |
 
 La evidencia de la semana está en el [README de la semana](../README.md). Las presentaciones, cuando existan, van en [recursos](../recursos/README.md).
